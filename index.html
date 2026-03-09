@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中东能源冲突影响看板</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --red-bg: #fef2f2;
+      --red-text: #b91c1c;
+      --amber-bg: #fffbeb;
+      --amber-text: #b45309;
+      --green-bg: #ecfdf5;
+      --green-text: #047857;
+      --slate-bg: #f1f5f9;
+      --slate-text: #475569;
+      --blue-bg: #eff6ff;
+      --blue-text: #1d4ed8;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 32px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .subtitle, .scope {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 8px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .filters {
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      margin-bottom: 16px;
+    }
+
+    .stats {
+      grid-template-columns: repeat(5, 1fr);
+      margin-bottom: 16px;
+    }
+
+    .summary-grid {
+      grid-template-columns: 1.1fr 1.1fr 1.1fr 1.7fr;
+      margin-bottom: 16px;
+    }
+
+    .main {
+      grid-template-columns: 1fr 1.3fr;
+      align-items: start;
+      margin-bottom: 16px;
+    }
+
+    .timeline-layout {
+      grid-template-columns: 1fr;
+      margin-bottom: 16px;
+    }
+
+    .footer-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .card h3 {
+      margin: 0 0 12px 0;
+      font-size: 16px;
+    }
+
+    .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .stat-value {
+      font-size: 30px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .asset-list, .timeline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 980px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .timeline-list {
+      max-height: 560px;
+    }
+
+    .asset-item, .timeline-item {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      background: #fff;
+    }
+
+    .asset-top, .timeline-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    .asset-meta, .timeline-meta {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .asset-name, .timeline-title {
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .badge {
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge.red { background: var(--red-bg); color: var(--red-text); border-color: #fecaca; }
+    .badge.amber { background: var(--amber-bg); color: var(--amber-text); border-color: #fde68a; }
+    .badge.green { background: var(--green-bg); color: var(--green-text); border-color: #a7f3d0; }
+    .badge.slate { background: var(--slate-bg); color: var(--slate-text); border-color: #cbd5e1; }
+    .badge.blue { background: var(--blue-bg); color: var(--blue-text); border-color: #bfdbfe; }
+
+    .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .mini {
+      background: #f8fafc;
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .mini .mini-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .mini .mini-value {
+      font-size: 14px;
+      line-height: 1.5;
+      font-weight: 600;
+    }
+
+    .mini .mini-text, .timeline-text {
+      font-size: 14px;
+      line-height: 1.6;
+      color: #334155;
+    }
+
+    .source-links {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .source-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: #fff;
+      color: #2563eb;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .source-link:hover { background: #eff6ff; }
+
+    .summary-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .summary-chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      gap: 12px;
+    }
+
+    .summary-chip-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .summary-chip-value {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .timeline-date {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1d4ed8;
+      margin-bottom: 8px;
+    }
+
+    ul.note-list {
+      margin: 0;
+      padding-left: 18px;
+      color: #475569;
+      line-height: 1.8;
+      font-size: 14px;
+    }
+
+    canvas { width: 100% !important; height: 320px !important; }
+
+    @media (max-width: 1180px) {
+      .filters, .stats, .summary-grid, .main, .footer-grid { grid-template-columns: 1fr 1fr; }
+      .main { grid-template-columns: 1fr; }
+      .asset-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 720px) {
+      .filters, .stats, .summary-grid, .footer-grid { grid-template-columns: 1fr; }
+      .title { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1 class="title">中东能源冲突影响看板</h1>
+        <div class="subtitle">覆盖时间：2026年2月28日—3月8日 · 国家：伊朗、阿联酋、沙特、伊拉克、卡塔尔、阿曼</div>
+        <div class="subtitle"><strong>最后更新时间：</strong><span id="lastUpdated">2026-03-09 10:40（北京时间）</span></div>
+      </div>
+      <div class="scope">范围：油田、气田、出口终端、LNG、炼厂、石化设施</div>
+    </div>
+
+    <div class="grid filters">
+      <div class="card">
+        <label class="label" for="search">搜索设施或动态</label>
+        <input id="search" type="text" placeholder="搜索 哈格岛、Ras Laffan、Rumaila..." />
+      </div>
+      <div class="card">
+        <label class="label" for="countryFilter">国家</label>
+        <select id="countryFilter"></select>
+      </div>
+      <div class="card">
+        <label class="label" for="categoryFilter">类别</label>
+        <select id="categoryFilter"></select>
+      </div>
+      <div class="card">
+        <label class="label" for="statusFilter">状态</label>
+        <select id="statusFilter"></select>
+      </div>
+    </div>
+
+    <div class="grid stats">
+      <div class="card"><div class="label">资产总数</div><div class="stat-value" id="totalCount">0</div></div>
+      <div class="card"><div class="label">已受影响</div><div class="stat-value" id="affectedCount">0</div></div>
+      <div class="card"><div class="label">间接受限</div><div class="stat-value" id="indirectCount">0</div></div>
+      <div class="card"><div class="label">未确认直接受影响</div><div class="stat-value" id="noImpactCount">0</div></div>
+      <div class="card"><div class="label">情况不明 / 未确认</div><div class="stat-value" id="unknownCount">0</div></div>
+    </div>
+
+    <div class="grid summary-grid">
+      <div class="card">
+        <h3>标准化受损汇总</h3>
+        <div class="summary-stack">
+          <div class="summary-chip"><span class="summary-chip-label">原油 / 炼油受影响</span><span class="summary-chip-value" id="oilLoss">0 kbpd</span></div>
+          <div class="summary-chip"><span class="summary-chip-label">天然气受影响</span><span class="summary-chip-value" id="gasLoss">0 mcm/d</span></div>
+          <div class="summary-chip"><span class="summary-chip-label">LNG 液化受影响</span><span class="summary-chip-value" id="lngLoss">0 mtpa</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>汇总口径说明</h3>
+        <ul class="note-list">
+          <li>原油 / 炼油统一按 kbpd 汇总</li>
+          <li>天然气统一按 mcm/d 汇总</li>
+          <li>LNG 液化统一按 mtpa 汇总</li>
+          <li>仅统计已披露的明确受影响量</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>各国已受影响资产数量</h3>
+        <canvas id="countryChart"></canvas>
+      </div>
+      <div class="card">
+        <h3>各国明确受影响量（kbpd）</h3>
+        <canvas id="countryLossChart"></canvas>
+      </div>
+    </div>
+
+    <div class="grid main">
+      <div class="card">
+        <h3>2月28日至3月8日事件时间线</h3>
+        <div class="timeline-list" id="timelineList"></div>
+      </div>
+      <div class="card">
+        <h3>资产明细</h3>
+        <div class="asset-list" id="assetList"></div>
+      </div>
+    </div>
+
+    <div class="grid footer-grid">
+      <div class="card">
+        <h3>分类说明</h3>
+        <ul class="note-list">
+          <li>油田：上游原油生产资产</li>
+          <li>气田：上游天然气生产资产</li>
+          <li>出口终端 / LNG：原油终端、燃料终端、液化天然气液化与出口系统</li>
+          <li>炼厂 / 化工：炼油与石化资产</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>口径说明</h3>
+        <ul class="note-list">
+          <li>已受影响：已确认遭袭、关闭、撤人，或出现较明确运行中断</li>
+          <li>间接受限：主要因出口、物流、储存瓶颈而减产，但未确认核心设施本体被直接击中</li>
+          <li>未确认直接受影响：截至3月8日未见公开确认受袭或停产</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const data = [
+      { country: "伊朗", category: "出口终端 / LNG", facility: "哈格岛原油出口终端", designValue: 3300, designUnit: "kbpd关联出口基数", affectedValue: null, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: null, status: "已受影响", current: "终端附近传出爆炸声；截至3月8日出口受扰，但未被公开确认完全停摆。", sources: [{ label: "Reuters 概览", url: "https://www.reuters.com/world/middle-east/an-overview-irans-energy-industry-infrastructure-2026-02-28/" }] },
+      { country: "伊朗", category: "气田", facility: "南帕尔斯气田（伊朗侧）", designValue: 730, designUnit: "百万立方米/日", affectedValue: 0, affectedUnit: "百万立方米/日", normalizedType: "gas", normalizedValue: 0, status: "未确认直接受影响", current: "2月28日至3月8日窗口内，未见新增公开确认的直接停产。", sources: [{ label: "Shana", url: "https://en.shana.ir/news/1745268/South-Pars-hits-record-730-mcm-of-daily-gas-production" }] },
+      { country: "伊朗", category: "炼厂 / 化工", facility: "波斯湾之星炼厂", designValue: 360, designUnit: "kbpd", affectedValue: 0, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: 0, status: "未确认直接受影响", current: "该时间窗内未见公开确认遭袭或停产。", sources: [{ label: "Offshore Technology", url: "https://www.offshore-technology.com/projects/persian-gulf-star-refinery/" }] },
+      { country: "阿联酋", category: "油田", facility: "上扎库姆油田", designValue: 1000, designUnit: "kbpd", affectedValue: null, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: null, status: "间接受限", current: "未确认井场本体受袭；海上产量因出口与储存约束而被管理性调节。", sources: [{ label: "INPEX", url: "https://www.inpex.com/english/news/english/news/assets/pdf/e20171114.pdf" }, { label: "Reuters", url: "https://www.reuters.com/business/energy/adnoc-says-it-is-managing-offshore-output-onshore-operations-continue-2026-03-07/" }] },
+      { country: "阿联酋", category: "出口终端 / LNG", facility: "Musaffah燃料终端", designValue: null, designUnit: "暂无", affectedValue: 0, affectedUnit: "暂无", normalizedType: null, normalizedValue: null, status: "已受影响", current: "无人机袭击并引发火情，但官方称运营未受影响。", sources: [{ label: "Reuters", url: "https://www.reuters.com/world/middle-east/drone-attack-targets-uaes-musaffah-fuel-tank-terminal-no-impact-operations-2026-03-02/" }] },
+      { country: "阿联酋", category: "炼厂 / 化工", facility: "Ruwais炼化系统", designValue: 922, designUnit: "kbpd", affectedValue: 0, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: 0, status: "未确认直接受影响", current: "未见公开确认停产；ADNOC表示业务继续正常运行。", sources: [{ label: "ADNOC", url: "https://www.adnoc.ae/en/news-and-media/press-releases/2021/adnoc-commits-to-make-it-in-the-emirates-through-growth-of-downstream-industry-operations-and-icv/" }] },
+      { country: "沙特", category: "油田", facility: "萨法尼亚油田", designValue: 1500, designUnit: "kbpd", affectedValue: 0, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: 0, status: "未确认直接受影响", current: "该时段未见公开确认油田本体受袭。", sources: [{ label: "Saudi Pedia", url: "https://saudipedia.com/en/article/2352/economy-and-business/energy-and-natural-resources/safaniya-oil-field" }] },
+      { country: "沙特", category: "出口终端 / LNG", facility: "Ras Tanura原油出口终端", designValue: null, designUnit: "暂无", affectedValue: null, affectedUnit: "暂无", normalizedType: null, normalizedValue: null, status: "已受影响", current: "受袭后出口链承压，但沙特正通过Yanbu和东西管道加快分流；3月前五天Yanbu装船已升至约190万桶/日。", sources: [{ label: "Reuters", url: "https://www.reuters.com/business/energy/saudi-aramco-boosts-red-sea-oil-shipments-hormuz-disruption-curbs-exports-2026-03-06/" }] },
+      { country: "沙特", category: "炼厂 / 化工", facility: "Ras Tanura炼厂", designValue: 550, designUnit: "kbpd", affectedValue: 550, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: 550, status: "已受影响", current: "遭无人机袭击后以预防性方式关闭。", sources: [{ label: "Reuters", url: "https://www.reuters.com/business/energy/saudi-aramco-shuts-ras-tanura-refinery-after-drone-strike-source-says-2026-03-02/" }] },
+      { country: "沙特", category: "炼厂 / 化工", facility: "Jazan炼厂 / 红海体系", designValue: 400, designUnit: "kbpd", affectedValue: 0, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: 0, status: "未确认直接受影响", current: "作为西海岸替代炼化与外运体系发挥分流作用。", sources: [{ label: "Aramco", url: "https://europe.aramco.com/en/news-media/elements-magazine/2022/jazan-complex" }] },
+      { country: "伊拉克", category: "油田", facility: "Rumaila油田", designValue: 1400, designUnit: "kbpd", affectedValue: 700, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: 700, status: "已受影响", current: "无人机落入油田后外籍员工撤离，产量显著下降。", sources: [{ label: "Reuters", url: "https://www.reuters.com/world/middle-east/bps-foreign-staff-evacuated-iraq-oilfield-after-drones-landed-field-sources-say-2026-03-05/" }] },
+      { country: "伊拉克", category: "油田", facility: "West Qurna 2油田", designValue: 480, designUnit: "kbpd", affectedValue: 460, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: 460, status: "已受影响", current: "因出口中断导致储罐趋满，产量大幅压缩。", sources: [{ label: "Lukoil", url: "https://mideast.lukoil.com/en/Activities/Iraq" }, { label: "Reuters", url: "https://www.reuters.com/business/energy/iraq-reduces-oil-output-more-cuts-come-if-hormuz-disruptions-persist-iraqi-oil-2026-03-03/" }] },
+      { country: "伊拉克", category: "油田", facility: "Maysan油田群", designValue: null, designUnit: "kbpd", affectedValue: 325, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: 325, status: "已受影响", current: "主要因物流与储存瓶颈被动减产，未见公开确认井场本体受袭。", sources: [{ label: "Reuters", url: "https://www.reuters.com/business/energy/iraq-reduces-oil-output-more-cuts-come-if-hormuz-disruptions-persist-iraqi-oil-2026-03-03/" }] },
+      { country: "伊拉克", category: "油田", facility: "Sarsang油田", designValue: 30, designUnit: "kbpd", affectedValue: 30, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: 30, status: "已受影响", current: "无人机袭击引发火灾并导致停产。", sources: [{ label: "Reuters", url: "https://www.reuters.com/world/middle-east/oilfield-iraqi-kurdistan-halts-production-after-drone-strike-sources-say-2026-03-05/" }] },
+      { country: "伊拉克", category: "气田", facility: "Khor Mor气田", designValue: 750, designUnit: "百万标准立方英尺/日", affectedValue: null, affectedUnit: "百万标准立方英尺/日", normalizedType: null, normalizedValue: null, status: "已受影响", current: "地区安全局势导致预防性停产或暂停，但未披露精确受影响量。", sources: [{ label: "Dana Gas", url: "https://www.danagas.com/wp-content/uploads/2025/10/20251014-KM250-Completion-Joint-PR-En.pdf" }] },
+      { country: "伊拉克", category: "炼厂 / 化工", facility: "Basra炼厂", designValue: 210, designUnit: "kbpd", affectedValue: 0, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: 0, status: "未确认直接受影响", current: "炼厂系统维持运行，未见公开确认直接受袭。", sources: [{ label: "Argus", url: "https://www.argusmedia.com/en/news-and-insights/latest-market-news/2747938-iraq-s-basra-refinery-completes-upgrades" }] },
+      { country: "伊拉克", category: "炼厂 / 化工", facility: "Karbala炼厂", designValue: 140, designUnit: "kbpd", affectedValue: 0, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: 0, status: "未确认直接受影响", current: "该时间窗内未见公开确认受袭或停产。", sources: [{ label: "Iraqi News", url: "https://www.iraqinews.com/iraq/iraq-new-refineries-full-capacity-oil-ministry/" }] },
+      { country: "卡塔尔", category: "气田", facility: "North Field气田", designValue: 108, designUnit: "十亿立方米/年等价上游基数", affectedValue: null, affectedUnit: "十亿立方米/年", normalizedType: null, normalizedValue: null, status: "间接受限", current: "未确认井口直接受袭；冲击主要集中于液化和出口系统。", sources: [{ label: "ENI", url: "https://www.eni.com/en-IT/media/press-release/2023/10/eni-signs-long-term-in-qatar.html" }] },
+      { country: "卡塔尔", category: "出口终端 / LNG", facility: "Ras Laffan LNG / 出口综合体", designValue: 77, designUnit: "百万吨/年", affectedValue: 77, affectedUnit: "百万吨/年", normalizedType: "lng", normalizedValue: 77, status: "已受影响", current: "已宣布不可抗力，液化与出口系统大范围停摆；最新公开表述是恢复正常交付可能需要数周到数月。", sources: [{ label: "Reuters", url: "https://www.reuters.com/business/energy/qatarenergy-declares-force-majeure-lng-shipments-2026-03-04/" }] },
+      { country: "卡塔尔", category: "炼厂 / 化工", facility: "Laffan炼厂", designValue: 306.6, designUnit: "kbpd", affectedValue: null, affectedUnit: "kbpd", normalizedType: null, normalizedValue: null, status: "情况不明 / 未确认", current: "公开报道重点在LNG系统，炼厂本体停产规模未被明确确认。", sources: [{ label: "QatarEnergy LNG", url: "https://www.qatarenergylng.qa/english/Operations/Laffan-Refinery" }] },
+      { country: "卡塔尔", category: "炼厂 / 化工", facility: "Mesaieed石化工业区", designValue: null, designUnit: "暂无", affectedValue: null, affectedUnit: "暂无", normalizedType: null, normalizedValue: null, status: "已受影响", current: "工业区被报道遭袭，但未细化到装置级别的停工产能。", sources: [{ label: "Reuters", url: "https://www.reuters.com/business/energy/saudi-aramco-shuts-ras-tanura-refinery-after-drone-strike-source-says-2026-03-02/" }] },
+      { country: "阿曼", category: "油田", facility: "PDO上游系统", designValue: 660.9, designUnit: "kbpd原油均值", affectedValue: 0, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: 0, status: "未确认直接受影响", current: "截至3月8日未见核心上游资产遭袭的公开确认。", sources: [{ label: "PDO", url: "https://www.pdo.co.om/en/Pages/default.aspx" }] },
+      { country: "阿曼", category: "出口终端 / LNG", facility: "Duqm燃料储运 / 港口设施", designValue: null, designUnit: "暂无", affectedValue: null, affectedUnit: "暂无", normalizedType: null, normalizedValue: null, status: "已受影响", current: "燃料罐遭无人机袭击，损害受控，未见公开确认全港停摆。", sources: [{ label: "Reuters", url: "https://www.reuters.com/world/middle-east/drone-hits-fuel-tank-omans-duqm-port-2026-03-03/" }] },
+      { country: "阿曼", category: "炼厂 / 化工", facility: "Duqm炼厂", designValue: 255, designUnit: "kbpd", affectedValue: 0, affectedUnit: "kbpd", normalizedType: "oil", normalizedValue: 0, status: "未确认直接受影响", current: "公开袭击信息主要集中在周边港储设施，而非炼厂主体。", sources: [{ label: "OQ8", url: "https://www.oq8.om/en/about-us" }] }
+    ];
+
+    const timelineData = [
+      {
+        date: "2026-02-28",
+        title: "冲突升级首日，伊朗出口节点风险抬升，库区资产开始预防性停产",
+        type: "冲突升级",
+        text: "伊朗哈格岛附近传出爆炸声；同日伊拉克库区部分能源资产采取预防性停产措施，市场开始重新定价霍尔木兹风险。",
+        sources: [
+          { label: "Reuters 伊朗能源概览", url: "https://www.reuters.com/world/middle-east/an-overview-irans-energy-industry-infrastructure-2026-02-28/" },
+          { label: "Reuters DNO", url: "https://www.reuters.com/business/energy/dno-shuts-oil-output-iraqi-kurdistan-precaution-after-strikes-iran-2026-02-28/" }
+        ]
+      },
+      {
+        date: "2026-03-02",
+        title: "海湾下游与终端设施遭袭，沙特与卡塔尔成为核心冲击点",
+        type: "设施受袭",
+        text: "沙特Ras Tanura炼厂关闭，阿联酋Musaffah终端起火但维持运行；卡塔尔Ras Laffan与Mesaieed相关设施受袭，全球LNG供应担忧快速升温。",
+        sources: [
+          { label: "Reuters 沙特", url: "https://www.reuters.com/business/energy/saudi-aramco-shuts-ras-tanura-refinery-after-drone-strike-source-says-2026-03-02/" },
+          { label: "Reuters 阿联酋", url: "https://www.reuters.com/world/middle-east/drone-attack-targets-uaes-musaffah-fuel-tank-terminal-no-impact-operations-2026-03-02/" }
+        ]
+      },
+      {
+        date: "2026-03-03",
+        title: "伊拉克南部与库区被动压产扩大，阿曼Duqm港储设施受袭",
+        type: "减产扩大",
+        text: "伊拉克因霍尔木兹中断和储罐趋满开始大幅压产；阿曼Duqm港一座燃料罐遭无人机袭击，海湾边缘能源物流风险外溢。",
+        sources: [
+          { label: "Reuters 伊拉克", url: "https://www.reuters.com/business/energy/iraq-reduces-oil-output-more-cuts-come-if-hormuz-disruptions-persist-iraqi-oil-2026-03-03/" },
+          { label: "Reuters 阿曼", url: "https://www.reuters.com/world/middle-east/drone-hits-fuel-tank-omans-duqm-port-2026-03-03/" }
+        ]
+      },
+      {
+        date: "2026-03-04",
+        title: "QatarEnergy宣布不可抗力，Ras Laffan停摆正式坐实",
+        type: "LNG停摆",
+        text: "QatarEnergy对LNG装运宣布不可抗力，卡塔尔液化与出口系统大范围停摆，全球LNG贸易链进入紧张状态。",
+        sources: [
+          { label: "Reuters", url: "https://www.reuters.com/business/energy/qatarenergy-declares-force-majeure-lng-shipments-2026-03-04/" }
+        ]
+      },
+      {
+        date: "2026-03-05",
+        title: "伊拉克Rumaila与Sarsang冲击坐实，人员撤离与停产加深",
+        type: "上游受损",
+        text: "Rumaila油田发生无人机落入事件后外籍员工撤离；Sarsang油田遭袭起火并停产，伊拉克成为本轮上游冲击最明确的国家。",
+        sources: [
+          { label: "Reuters Rumaila", url: "https://www.reuters.com/world/middle-east/bps-foreign-staff-evacuated-iraq-oilfield-after-drones-landed-field-sources-say-2026-03-05/" },
+          { label: "Reuters Sarsang", url: "https://www.reuters.com/world/middle-east/oilfield-iraqi-kurdistan-halts-production-after-drone-strike-sources-say-2026-03-05/" }
+        ]
+      },
+      {
+        date: "2026-03-06",
+        title: "沙特通过Yanbu分流出口，卡塔尔恢复周期预期拉长",
+        type: "分流与恢复预期",
+        text: "沙特加快通过红海Yanbu与东西管道分流；同时市场对于卡塔尔LNG恢复时间的预期从数周进一步拉长。",
+        sources: [
+          { label: "Reuters 沙特", url: "https://www.reuters.com/business/energy/saudi-aramco-boosts-red-sea-oil-shipments-hormuz-disruption-curbs-exports-2026-03-06/" },
+          { label: "Reuters 卡塔尔", url: "https://www.reuters.com/business/energy/qatarenergy-offers-10-lng-tankers-lease-amid-production-halt-soaring-shipping-2026-03-06/" }
+        ]
+      },
+      {
+        date: "2026-03-07—03-08",
+        title: "阿联酋海上产量进入管理性调节，市场关注长期系统性约束",
+        type: "系统性约束",
+        text: "ADNOC确认正在管理海上产量，陆上运行继续；市场关注点从单点设施受袭转向出口链、储罐与替代通道的持续约束。",
+        sources: [
+          { label: "Reuters ADNOC", url: "https://www.reuters.com/business/energy/adnoc-says-it-is-managing-offshore-output-onshore-operations-continue-2026-03-07/" }
+        ]
+      }
+    ];
+
+    const searchInput = document.getElementById('search');
+    const countryFilter = document.getElementById('countryFilter');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const statusFilter = document.getElementById('statusFilter');
+    const assetList = document.getElementById('assetList');
+    const timelineList = document.getElementById('timelineList');
+
+    const totalCount = document.getElementById('totalCount');
+    const affectedCount = document.getElementById('affectedCount');
+    const indirectCount = document.getElementById('indirectCount');
+    const noImpactCount = document.getElementById('noImpactCount');
+    const unknownCount = document.getElementById('unknownCount');
+    const oilLoss = document.getElementById('oilLoss');
+    const gasLoss = document.getElementById('gasLoss');
+    const lngLoss = document.getElementById('lngLoss');
+
+    const unique = (arr) => ['全部', ...new Set(arr)];
+
+    function fillSelect(selectEl, values) {
+      selectEl.innerHTML = values.map(v => `<option value="${v}">${v}</option>`).join('');
+    }
+
+    fillSelect(countryFilter, unique(data.map(d => d.country)));
+    fillSelect(categoryFilter, unique(data.map(d => d.category)));
+    fillSelect(statusFilter, unique(data.map(d => d.status)));
+
+    function getBadgeClass(status) {
+      if (status === '已受影响') return 'badge red';
+      if (status === '间接受限') return 'badge amber';
+      if (status === '未确认直接受影响') return 'badge green';
+      return 'badge slate';
+    }
+
+    function getTimelineBadgeClass(type) {
+      if (type === '设施受袭' || type === '上游受损' || type === 'LNG停摆') return 'badge red';
+      if (type === '减产扩大' || type === '系统性约束') return 'badge amber';
+      return 'badge blue';
+    }
+
+    function getFilteredData() {
+      const q = searchInput.value.trim().toLowerCase();
+      return data.filter(item => {
+        const matchCountry = countryFilter.value === '全部' || item.country === countryFilter.value;
+        const matchCategory = categoryFilter.value === '全部' || item.category === categoryFilter.value;
+        const matchStatus = statusFilter.value === '全部' || item.status === statusFilter.value;
+        const matchQuery = !q || [item.country, item.category, item.facility, item.current].join(' ').toLowerCase().includes(q);
+        return matchCountry && matchCategory && matchStatus && matchQuery;
+      });
+    }
+
+    function renderStats(filtered) {
+      totalCount.textContent = filtered.length;
+      affectedCount.textContent = filtered.filter(d => d.status === '已受影响').length;
+      indirectCount.textContent = filtered.filter(d => d.status === '间接受限').length;
+      noImpactCount.textContent = filtered.filter(d => d.status === '未确认直接受影响').length;
+      unknownCount.textContent = filtered.filter(d => d.status === '情况不明 / 未确认').length;
+    }
+
+    function renderSummary(filtered) {
+      const oil = filtered
+        .filter(d => d.normalizedType === 'oil' && typeof d.normalizedValue === 'number' && d.status === '已受影响')
+        .reduce((sum, d) => sum + d.normalizedValue, 0);
+      const gas = filtered
+        .filter(d => d.normalizedType === 'gas' && typeof d.normalizedValue === 'number' && d.status === '已受影响')
+        .reduce((sum, d) => sum + d.normalizedValue, 0);
+      const lng = filtered
+        .filter(d => d.normalizedType === 'lng' && typeof d.normalizedValue === 'number' && d.status === '已受影响')
+        .reduce((sum, d) => sum + d.normalizedValue, 0);
+
+      oilLoss.textContent = `${oil.toFixed(0)} kbpd`;
+      gasLoss.textContent = `${gas.toFixed(0)} mcm/d`;
+      lngLoss.textContent = `${lng.toFixed(1).replace('.0','')} mtpa`;
+    }
+
+    function renderList(filtered) {
+      if (!filtered.length) {
+        assetList.innerHTML = '<div class="asset-item"><div class="asset-name">暂无匹配结果</div><div class="asset-meta">请调整筛选条件或搜索词。</div></div>';
+        return;
+      }
+
+      assetList.innerHTML = filtered.map(item => {
+        const sourceHtml = item.sources && item.sources.length
+          ? `<div class="source-links">${item.sources.map(src => `<a class="source-link" href="${src.url}" target="_blank" rel="noopener noreferrer">${src.label}</a>`).join('')}</div>`
+          : '<div class="source-empty">暂无来源链接</div>';
+
+        return `
+          <div class="asset-item">
+            <div class="asset-top">
+              <div>
+                <div class="asset-meta">${item.country} · ${item.category}</div>
+                <div class="asset-name">${item.facility}</div>
+              </div>
+              <div class="${getBadgeClass(item.status)}">${item.status}</div>
+            </div>
+            <div class="asset-grid">
+              <div class="mini">
+                <div class="mini-label">设计产能 / 产量</div>
+                <div class="mini-value">${item.designValue ?? '暂无'} ${item.designUnit}</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label">受影响产能 / 产量</div>
+                <div class="mini-value">${item.affectedValue ?? '暂无'} ${item.affectedUnit}</div>
+              </div>
+              <div class="mini">
+                <div class="mini-label">当前动态</div>
+                <div class="mini-text">${item.current}</div>
+              </div>
+            </div>
+            ${sourceHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTimeline() {
+      timelineList.innerHTML = timelineData.map(item => {
+        const sourceHtml = item.sources && item.sources.length
+          ? `<div class="source-links">${item.sources.map(src => `<a class="source-link" href="${src.url}" target="_blank" rel="noopener noreferrer">${src.label}</a>`).join('')}</div>`
+          : '';
+
+        return `
+          <div class="timeline-item">
+            <div class="timeline-date">${item.date}</div>
+            <div class="timeline-top">
+              <div>
+                <div class="timeline-title">${item.title}</div>
+              </div>
+              <div class="${getTimelineBadgeClass(item.type)}">${item.type}</div>
+            </div>
+            <div class="timeline-text" style="margin-top:10px;">${item.text}</div>
+            ${sourceHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    let chart;
+    let lossChart;
+
+    function renderChart(filtered) {
+      const byCountry = {};
+      filtered.forEach(item => {
+        if (!byCountry[item.country]) byCountry[item.country] = 0;
+        if (item.status === '已受影响') byCountry[item.country] += 1;
+      });
+
+      const labels = Object.keys(byCountry);
+      const values = Object.values(byCountry);
+      const ctx = document.getElementById('countryChart').getContext('2d');
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: '已受影响资产数量',
+            data: values,
+            backgroundColor: '#3b82f6',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    function renderLossChart(filtered) {
+      const byCountry = {};
+      filtered.forEach(item => {
+        if (item.normalizedType !== 'oil' || typeof item.normalizedValue !== 'number' || item.status !== '已受影响') return;
+        if (!byCountry[item.country]) byCountry[item.country] = 0;
+        byCountry[item.country] += item.normalizedValue;
+      });
+
+      const labels = Object.keys(byCountry);
+      const values = Object.values(byCountry);
+      const ctx = document.getElementById('countryLossChart').getContext('2d');
+      if (lossChart) lossChart.destroy();
+      lossChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: '明确受影响量（kbpd）',
+            data: values,
+            backgroundColor: '#ef4444',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderAll() {
+      const filtered = getFilteredData();
+      renderStats(filtered);
+      renderSummary(filtered);
+      renderList(filtered);
+      renderTimeline();
+      renderChart(filtered);
+      renderLossChart(filtered);
+    }
+
+    [searchInput, countryFilter, categoryFilter, statusFilter].forEach(el => {
+      el.addEventListener('input', renderAll);
+      el.addEventListener('change', renderAll);
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
